@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safe Hand</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧸%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1330;--card:#1a2050;--line:#2b3270;--ink:#f2f4ff;--mute:#9aa3d6;--acc:#7b8cff;--ok:#4fd1a1;--no:#ff7a8a;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+#app{max-width:560px;margin:0 auto;min-height:100%;padding:0 14px 110px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 4px 6px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;line-height:1.1}
+.sh{width:46px;height:46px;border-radius:14px;background:#fff;color:#2a3585;display:grid;place-items:center;font-weight:800}
+.date{color:var(--mute);font-size:13px}
+.hero{background:linear-gradient(160deg,#1f2866,#2a3585);border-radius:0 0 28px 28px;margin:0 -14px 16px;padding:18px 18px 26px}
+.hero h1{font-size:28px;margin-top:14px}
+.hero p{color:#c5cbff;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.empty{color:var(--mute);text-align:center;line-height:1.9}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{width:100%;background:var(--acc);color:#10153a;border:0;border-radius:14px;padding:13px;font-weight:800;margin-top:10px}
+.btn.alt{background:transparent;color:var(--acc);border:1px solid var(--line)}
+input,select,textarea{width:100%;background:#12173d;border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.name{font-weight:600}
+.sub{color:var(--mute);font-size:13px}
+.pill{border:1px solid var(--line);background:#12173d;border-radius:999px;padding:7px 13px;font-size:14px}
+.pill.on{background:var(--ok);color:#06281c;border-color:var(--ok);font-weight:800}
+.pill.off{background:var(--no);color:#3a0710;border-color:var(--no);font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#12173d;border-radius:14px;padding:12px;text-align:center}
+.stat b{font-size:26px;display:block}
+nav{position:fixed;inset:auto 0 0 0;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:22px;display:flex;padding:6px}
+nav button{flex:1;background:none;border:0;border-radius:16px;padding:8px 2px;color:var(--mute);font-size:13px}
+nav button span{display:block;font-size:22px}
+nav button.on{background:#262e70;color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav><div id="nav"></div></nav>
+<script>
+var KEY='safehand-v1',tab='kids',sel=null;
+var S={kids:[],teachers:[],att:{},rep:{}};
+try{var raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+var TABS=[['kids','👦','الأطفال'],['teachers','👩‍🏫','المدرسين'],['parent','👨‍👩‍👧','ولي الأمر'],['admin','📊','الإدارة']];
+var HEAD={kids:['حضور الأطفال','سجّلي الحضور والتقرير اليومي'],teachers:['المدرسين','فريق الحضانة وفصوله'],parent:['ولي الأمر','تابع حضور طفلك وتقريره اليومي'],admin:['الإدارة','نظرة عامة على الحضانة']};
+function dateText(){return new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})}
+function render(){
+  var h=HEAD[tab];
+  var html='<div class="hero"><header><div class="date">'+dateText()+'</div><div class="logo"><span>Safe<br>Hand</span><div class="sh">SH</div></div></header><h1>'+h[0]+'</h1><p>'+h[1]+'</p></div>';
+  html+=VIEWS[tab]();
+  document.getElementById('app').innerHTML=html;
+  document.getElementById('nav').innerHTML=TABS.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><span>'+t[1]+'</span>'+t[2]+'</button>'}).join('');
+}
+function go(t){tab=t;render();window.scrollTo(0,0)}
+var VIEWS={
+kids:function(){
+  var k=today(),a=S.att[k]||{},r=S.rep[k]||{},o='';
+  if(!S.kids.length)o+='<div class="card empty">لسه مفيش أطفال. ضيف أول طفل من تبويب الإدارة، أو ابدأ بأسماء تجريبية.<button class="btn" onclick="demo()">ابدأ ببيانات تجريبية</button></div>';
+  S.kids.forEach(function(c){
+    var st=a[c.id];
+    o+='<div class="card"><div class="row"><div><div class="name">'+esc(c.name)+'</div><div class="sub">'+esc(c.cls||'')+'</div></div><div class="row"><button class="pill '+(st==='p'?'on':'')+'" onclick="mark(\''+c.id+'\',\'p\')">حاضر</button><button class="pill '+(st==='a'?'off':'')+'" onclick="mark(\''+c.id+'\',\'a\')">غايب</button></div></div>'+
+    '<textarea rows="2" placeholder="التقرير اليومي: الأكل، النوم، النشاط..." onchange="report(\''+c.id+'\',this.value)">'+esc(r[c.id]||'')+'</textarea></div>';
+  });
+  return o;
+},
+teachers:function(){
+  var o='<div class="card"><input id="tn" placeholder="اسم المدرسة"><input id="tc" placeholder="الفصل (مثال: فصل الأرانب)"><button class="btn" onclick="addT()">إضافة مدرسة</button></div>';
+  if(!S.teachers.length)o+='<div class="card empty">لسه مفيش مدرسين. ضيف أول مدرسة من فوق.</div>';
+  S.teachers.forEach(function(t){o+='<div class="card row"><div><div class="name">'+esc(t.name)+'</div><div class="sub">'+esc(t.cls||'')+'</div></div><button class="pill" onclick="delT(\''+t.id+'\')">حذف</button></div>'});
+  return o;
+},
+parent:function(){
+  if(!S.kids.length)return '<div class="card empty">لسه مفيش أطفال مسجلين. الإدارة بتضيفهم الأول.</div>';
+  if(!sel||!S.kids.some(function(c){return c.id==sel}))sel=S.kids[0].id;
+  var k=today(),c=S.kids.filter(function(x){return x.id==sel})[0],st=(S.att[k]||{})[sel],rp=(S.rep[k]||{})[sel];
+  var o='<div class="card"><select onchange="sel=this.value;render()">'+S.kids.map(function(x){return '<option value="'+x.id+'"'+(x.id==sel?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div>';
+  o+='<div class="card"><div class="sub">حضور النهارده</div><div class="name" style="font-size:22px;margin-top:4px;color:'+(st==='p'?'var(--ok)':st==='a'?'var(--no)':'var(--mute)')+'">'+(st==='p'?'حاضر':st==='a'?'غايب':'لسه متسجلش')+'</div></div>';
+  o+='<div class="card"><div class="sub">التقرير اليومي</div><p style="margin-top:6px;line-height:1.9">'+(rp?esc(rp):'لسه مفيش تقرير النهارده.')+'</p></div>';
+  return o;
+},
+admin:function(){
+  var k=today(),a=S.att[k]||{},p=0,ab=0;
+  Object.keys(a).forEach(function(i){a[i]==='p'?p++:ab++});
+  var o='<div class="stats"><div class="stat"><b>'+S.kids.length+'</b>طفل</div><div class="stat"><b>'+S.teachers.length+'</b>مدرسة</div><div class="stat"><b>'+p+'</b>حاضر</div><div class="stat"><b>'+ab+'</b>غايب</div></div>';
+  o+='<div class="card" style="margin-top:12px"><input id="kn" placeholder="اسم الطفل"><input id="kc" placeholder="الفصل"><button class="btn" onclick="addK()">إضافة طفل</button></div>';
+  S.kids.forEach(function(c){o+='<div class="card row"><div><div class="name">'+esc(c.name)+'</div><div class="sub">'+esc(c.cls||'')+'</div></div><button class="pill" onclick="delK(\''+c.id+'\')">حذف</button></div>'});
+  o+='<button class="btn alt" onclick="demo()">إضافة بيانات تجريبية</button><button class="btn alt" onclick="wipe()" style="color:var(--no)">مسح كل البيانات</button>';
+  return o;
+}};
+function mark(id,v){var k=today();S.att[k]=S.att[k]||{};S.att[k][id]=S.att[k][id]===v?undefined:v;save();render()}
+function report(id,t){var k=today();S.rep[k]=S.rep[k]||{};S.rep[k][id]=t;save()}
+function addK(){var n=document.getElementById('kn').value.trim();if(!n)return;S.kids.push({id:uid(),name:n,cls:document.getElementById('kc').value.trim()});save();render()}
+function delK(id){S.kids=S.kids.filter(function(c){return c.id!=id});save();render()}
+function addT(){var n=document.getElementById('tn').value.trim();if(!n)return;S.teachers.push({id:uid(),name:n,cls:document.getElementById('tc').value.trim()});save();render()}
+function delT(id){S.teachers=S.teachers.filter(function(c){return c.id!=id});save();render()}
+function demo(){
+  [['يوسف أحمد','فصل الأرانب'],['مريم محمود','فصل الفراشات'],['عمر خالد','فصل الأرانب']].forEach(function(d){S.kids.push({id:uid(),name:d[0],cls:d[1]})});
+  if(!S.teachers.length)S.teachers.push({id:uid(),name:'مس هالة',cls:'فصل الأرانب'},{id:uid(),name:'مس نورا',cls:'فصل الفراشات'});
+  save();render()
+}
+function wipe(){if(window.confirm('هتمسح كل البيانات. متأكد؟')){S={kids:[],teachers:[],att:{},rep:{}};save();render()}}
+render();
+</script>
+</body>
+</html>
